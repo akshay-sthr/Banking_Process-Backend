@@ -194,11 +194,15 @@ async function createTransactions(req, res) {
 }
 
 const getAllTransactions = async (req, res) => {
-    const transactions = await transactionsModel.find({ user: req.user._id });
+    const ids = await accountModel.find({ user: req.user._id }).distinct("_id");
 
-    return res.status(200).json({
-        transactions,
-    });
+    const transactions = await transactionsModel
+        .find({
+            $or: [{ fromAccount: { $in: ids } }, { toAccount: { $in: ids } }],
+        })
+        .sort({ createdAt: -1 });
+
+    return res.status(200).json({ transactions });
 };
 
 async function createInitialFundsTransactions(req, res) {
